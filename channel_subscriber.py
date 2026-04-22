@@ -12,8 +12,8 @@ import os
 
 
 class ChannelSubscriber:
-    def __init__(self):
-        self.driver = None
+    def __init__(self, driver=None):
+        self.driver = driver
         self.BUTTON_WAIT_TIME = 10
         self.DELAY_BETWEEN_CHANNELS = 0.5
 
@@ -285,7 +285,11 @@ class ChannelSubscriber:
     def subscribe_to_channels(self, channels):
         """Main method to perform subscriptions"""
         try:
-            self.driver = self.get_secure_driver()
+            if not self.driver:
+                self.driver = self.get_secure_driver()
+            else:
+                self._shared_driver = True
+            
             self.driver.get("https://www.youtube.com")
 
             if not self.wait_for_login():
@@ -330,5 +334,6 @@ class ChannelSubscriber:
 
             return total_processed, already_subscribed, new_subscriptions
         finally:
-            if self.driver:
+            # Only quit if we created the driver ourselves
+            if self.driver and not hasattr(self, '_shared_driver'):
                 self.driver.quit()

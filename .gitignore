@@ -42,3 +42,8 @@ ENV/
 # OS
 .DS_Store
 Thumbs.db
+
+# Project Specific
+takeout_data/
+*.zip
+scratch/

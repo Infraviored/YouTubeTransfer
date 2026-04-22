@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 import time
 import os
 from selenium.webdriver.chrome.options import Options
+import csv
 
 
 class ChannelExtractor:
@@ -212,6 +213,24 @@ class ChannelExtractor:
                     channel_url = "https://www.youtube.com" + channel_url
                 channels.append((channel_name, channel_url, True))
 
+        return channels
+
+    def extract_channels_from_csv(self, csv_path):
+        """Extract channel information from a Google Takeout CSV file."""
+        channels = []
+        try:
+            with open(csv_path, mode='r', encoding='utf-8') as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    # CSV headers: Channel Id, Channel Url, Channel Title
+                    url = row.get('Channel Url')
+                    title = row.get('Channel Title')
+                    if url and title:
+                        channels.append((title, url, True))
+            print(f"Successfully extracted {len(channels)} channels from CSV.")
+        except Exception as e:
+            print(f"Error reading CSV file: {e}")
+            
         return channels
 
     def get_channel_list(self):

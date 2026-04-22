@@ -32,9 +32,18 @@ By using YouTubeTransfer, you can take advantage of more affordable YouTube Prem
 ## Features
 
 - Fast and efficient subscription transfer
+- **Algorithm Training**: Seed your new account's watch history to preserve your personalized recommendations
 - Secure operation (doesn't store login information)
 - Visual feedback on subscription progress
 - Option to choose which channels to transfer
+
+## 💡 Why use Google Takeout? (Highly Recommended)
+
+While this tool can extract your subscriptions directly from the browser, we **strongly recommend** using [Google Takeout](https://takeout.google.com/settings/takeout) for the best experience:
+
+1.  **Cleaner Data**: The `subscriptions.csv` from Takeout is 100% accurate and faster to parse than browser HTML.
+2.  **Algorithm Training**: The Takeout archive includes your `watch-history.html`, which is **required** if you want to transfer your video history and "train" your new account's algorithm.
+3.  **Reliability**: Browser-based extraction can sometimes fail if YouTube updates its UI. Takeout data is static and reliable.
 
 ## Quick Start
 
@@ -97,13 +106,12 @@ By using YouTubeTransfer, you can take advantage of more affordable YouTube Prem
 
 ### Usage
 
-1. Run `python ytt.py`
-2. Log in to your old YouTube account in the opened browser.
-3. Save your subscriptions page (https://www.youtube.com/feed/channels) locally.
-4. Provide the saved HTML file path when prompted.
-5. Review and select channels to transfer.
-6. Log in to your new YouTube account when prompted.
-7. Wait for the transfer process to complete.
+1. Run `python main.py`
+2. **Choose Data Source**: Select "Google Takeout" (unzip your archive into `takeout_data/` first) or "Browser Extraction".
+3. **Phase 1: Subscriptions**: Review and select channels to transfer.
+4. **Phase 2: Algorithm Training** (Takeout only): Choose how many recent videos to "watch" on your new account to seed the recommendation algorithm.
+5. **Log in**: Log in to your new YouTube account when prompted.
+6. **Wait**: The tool will automatically subscribe to channels and "watch" history videos.
 
 ## Troubleshooting
 
