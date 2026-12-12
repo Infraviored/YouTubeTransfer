@@ -167,14 +167,25 @@ class ChannelSubscriber:
         print("Maximum retry attempts reached. Please try again later.")
         return False
 
+    def _find_subscribe_button(self):
+        """Return the first displayed subscribe button element, or None."""
+        for selector in (
+            "yt-subscribe-button-view-model button",
+            "ytd-subscribe-button-renderer button",
+        ):
+            for btn in self.driver.find_elements(By.CSS_SELECTOR, selector):
+                try:
+                    if btn.is_displayed():
+                        return btn
+                except Exception:
+                    continue
+        return None
+
     def wait_for_button(self):
         """Wait for the subscribe button to be present on the page."""
         try:
-            # Wait for subscribe button to be clickable - YouTube updated selector
             WebDriverWait(self.driver, self.BUTTON_WAIT_TIME).until(
-                EC.element_to_be_clickable(
-                    (By.CSS_SELECTOR, "yt-subscribe-button-view-model button")
-                )
+                lambda d: self._find_subscribe_button()
             )
             return True
         except TimeoutException:
@@ -184,37 +195,44 @@ class ChannelSubscriber:
     def subscribe(self, channel_name):
         """Attempt to subscribe to a YouTube channel."""
         try:
-            # First find the button container - YouTube updated selector
-            button_container = WebDriverWait(self.driver, self.BUTTON_WAIT_TIME).until(
-                EC.presence_of_element_located(
-                    (By.CSS_SELECTOR, "yt-subscribe-button-view-model")
-                )
+            subscribe_button = WebDriverWait(self.driver, self.BUTTON_WAIT_TIME).until(
+                lambda d: self._find_subscribe_button()
             )
 
-            # Find the button text element - updated selector path
-            button_text = (
-                button_container.find_element(
-                    By.CSS_SELECTOR, "div.yt-spec-button-shape-next__button-text-content"
+            button_text = (subscribe_button.text or "").strip().lower()
+            if not button_text:
+                button_text = (
+                    self.driver.execute_script(
+                        "return (arguments[0].innerText || arguments[0].textContent || '').trim().toLowerCase();",
+                        subscribe_button,
+                    )
+                    or ""
                 )
-                .text.strip()
-                .lower()
+            aria_label = (subscribe_button.get_attribute("aria-label") or "").strip().lower()
+
+            print(f"Found button text: '{button_text}' (aria-label: '{aria_label}')")
+
+            is_subscribed = (
+                button_text == "subscribed"
+                or aria_label.startswith("unsubscribe")
+                or aria_label.startswith("current state is subscribed")
+            )
+            is_subscribe = (
+                not is_subscribed
+                and (button_text == "subscribe" or aria_label.startswith("subscribe"))
             )
 
-            print(f"Found button text: '{button_text}'")
-
-            if button_text == "subscribe":
+            if is_subscribe:
                 print(f"Subscribing to {channel_name}")
-                subscribe_button = button_container.find_element(
-                    By.CSS_SELECTOR, "button.yt-spec-button-shape-next"
-                )
                 self.driver.execute_script("arguments[0].click();", subscribe_button)
+                time.sleep(0.5)
                 print(f"Subscribed successfully to {channel_name}")
                 return 1
-            elif button_text == "subscribed":
+            elif is_subscribed:
                 print(f"Already subscribed to {channel_name}")
                 return 0
             else:
-                print(f"Unexpected button text: '{button_text}'")
+                print(f"Unexpected button text: '{button_text}' (aria-label: '{aria_label}')")
                 return -1
 
         except Exception as e:

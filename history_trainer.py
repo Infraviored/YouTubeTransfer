@@ -1,6 +1,7 @@
 import time
 import os
-from bs4 import BeautifulSoup
+import html
+import re
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -70,31 +71,25 @@ class HistoryTrainer:
             return []
 
         print(f"Parsing history file: {html_path}...")
-        with open(html_path, "r", encoding="utf-8") as f:
-            soup = BeautifulSoup(f, "html.parser")
+        with open(html_path, "r", encoding="utf-8", errors="replace") as f:
+            content = f.read()
+
+        cell_re = re.compile(r'<div class=["\']content-cell[^"\']*["\']>(.*?)</div>', re.DOTALL)
+        link_re = re.compile(r'<a[^>]+href=["\']([^"\']*watch\?v=[^"\']*)["\'][^>]*>(.*?)</a>', re.DOTALL)
+        tag_re = re.compile(r'<[^>]+>')
 
         video_entries = []
-        content_cells = soup.find_all("div", class_="content-cell")
-        
-        for cell in content_cells:
+        for match in cell_re.finditer(content):
             if limit and len(video_entries) >= limit:
                 break
-                
-            links = cell.find_all("a")
-            video_link = None
-            video_title = "Unknown Title"
-            
-            for link in links:
-                href = link.get("href", "")
-                if "watch?v=" in href:
-                    video_link = href
-                    video_title = link.get_text()
-                    break
 
-            if video_link:
-                # The date is usually the last text node in the cell
-                # We'll keep it as a string for now and parse in main.py
-                date_str = cell.get_text(separator="|").split("|")[-1].strip()
+            cell = match.group(1)
+            link_match = link_re.search(cell)
+            if link_match:
+                video_link = html.unescape(link_match.group(1))
+                video_title = html.unescape(tag_re.sub("", link_match.group(2))).strip() or "Unknown Title"
+                parts = [p.strip() for p in tag_re.sub("|", cell).split("|") if p.strip()]
+                date_str = html.unescape(parts[-1]) if parts else ""
                 video_entries.append({
                     "title": video_title,
                     "url": video_link,
